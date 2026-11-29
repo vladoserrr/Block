@@ -80,7 +80,7 @@ function normalizeUser(user) {
       photoUrl: user.photo_url || null, balance: 0, energy: 100, energyAt: now(),
       totalClicks: 0, level: 0, clickPower: 0.01, blocked: false,
       createdAt: now(), referralCode: "EKB" + crypto.randomBytes(4).toString("hex").toUpperCase(),
-      activatedCode: null, promoUsed: false
+      activatedCode: null, promoUsed: false, fastTapProgress: 0
     };
   } else {
     const saved = store.users[id];
@@ -155,7 +155,11 @@ app.post("/api/click",auth,async(req,res)=>{
   const user=regen(req.user);
   if(user.energy<count) return send(res,400,{error:"Недостаточно энергии для этих кликов."});
   user.energy-=count; user.balance=Number((user.balance+user.clickPower*count).toFixed(2)); user.totalClicks+=count;
-  await persist(); res.json({profile:profile(user),accepted:count});
+  const fastCount=Math.max(0,Math.min(count,Math.floor(Number(req.body?.fastCount)||0)));
+  user.fastTapProgress=Math.max(0,Number(user.fastTapProgress)||0)+fastCount;
+  const bonuses=Math.floor(user.fastTapProgress/30);
+  if(bonuses>0){user.fastTapProgress%=30;user.energy=Math.min(100,user.energy+bonuses*4);user.energyAt=now();}
+  await persist(); res.json({profile:profile(user),accepted:count,energyBonus:bonuses*4});
 });
 app.post("/api/upgrade",auth,async(req,res)=>{
   const cost=upgradeCost(req.user.level);
@@ -167,6 +171,12 @@ app.post("/api/upgrade",auth,async(req,res)=>{
 app.get("/api/top",auth,async(req,res)=>{
   const users=Object.values(store.users).filter(u=>!u.blocked).sort((a,b)=>b.balance-a.balance||a.createdAt-b.createdAt).slice(0,100);
   res.json({users:users.map((u,i)=>({rank:i+1,id:u.id,username:u.username,name:u.firstName||u.username||"Игрок",photoUrl:u.photoUrl,balance:Number(u.balance),level:u.level}))});
+});
+app.get("/api/user/:id",auth,(req,res)=>{
+  const user=store.users[String(req.params.id)];
+  if(!user||user.blocked)return send(res,404,{error:"Пользователь не найден."});
+  const invited=Object.values(store.users).filter(u=>u.activatedCode===user.referralCode).length;
+  res.json({user:{id:user.id,username:user.username,name:user.firstName||user.username||"Игрок",balance:Number(user.balance)||0,invited}});
 });
 app.post("/api/promo/activate",auth,async(req,res)=>{
   const code=String(req.body?.code||"").trim().toUpperCase();
