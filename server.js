@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
   energy_at BIGINT NOT NULL DEFAULT 0, total_clicks BIGINT NOT NULL DEFAULT 0,
   upgrade_level INTEGER NOT NULL DEFAULT 0, click_power BIGINT NOT NULL DEFAULT 1,
   blocked BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  referral_code TEXT UNIQUE, activated_code TEXT UNIQUE
+  referral_code TEXT UNIQUE, activated_code TEXT
 );
 CREATE TABLE IF NOT EXISTS promo_codes (
   code TEXT PRIMARY KEY, kind TEXT NOT NULL, reward BIGINT NOT NULL DEFAULT 0,
@@ -130,6 +130,26 @@ app.post("/api/upgrade",auth,async(req,res)=>{
     if(!r.rowCount)return res.status(400).json({error:"Недостаточно E для улучшения."});
     res.json({profile:await profile(r.rows[0])});
   }catch(e){console.error(e);res.status(500).json({error:"Ошибка улучшения."});}
+});
+app.post("/api/channel-check",auth,async(req,res)=>{
+  if(!BOT_TOKEN || !CHANNEL_ID) return res.status(503).json({error:"Для проверки подписки добавь CHANNEL_ID в Railway, а бота назначь администратором канала."});
+  try {
+    const response=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(CHANNEL_ID)}&user_id=${encodeURIComponent(req.user.telegram_id)}`);
+    const data=await response.json();
+    if(!data.ok) return res.status(502).json({error:"Telegram не смог проверить подписку. Проверь CHANNEL_ID и права бота."});
+    const status=data.result.status;
+    const member=["creator","administrator","member"].includes(status) || (status==="restricted" && data.result.is_member);
+    if(!member) return res.status(403).json({error:"Подписка не найдена. Подпишись на канал и нажми проверку ещё раз."});
+    res.json({ok:true});
+  } catch(e){res.status(502).json({error:"Не удалось проверить подписку."});}
+});
+app.get("/api/v1/balance",async(req,res)=>{
+  const token=(req.get("authorization")||"").replace(/^Bearer\\s+/i,"");
+  if(!token) return res.status(401).json({error:"Bearer API key required"});
+  const key=await q("SELECT telegram_id FROM api_keys WHERE key_hash=$1",[sha(token)]);
+  if(!key.rowCount) return res.status(403).json({error:"Invalid API key"});
+  const user=await q("SELECT balance FROM users WHERE telegram_id=$1",[key.rows[0].telegram_id]);
+  res.json({balance:Number(user.rows[0]?.balance||0),currency:"E"});
 });
 app.get("/api/top",auth,async(req,res)=>{
   const r=await q("SELECT telegram_id,username,first_name,photo_url,balance,upgrade_level FROM users WHERE blocked=false ORDER BY balance DESC,created_at ASC LIMIT 100");
