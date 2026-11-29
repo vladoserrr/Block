@@ -128,10 +128,12 @@ app.get("/api/bootstrap",auth,async(req,res)=>{
 });
 app.post("/api/click",auth,async(req,res)=>{
   try{
+    const count=Math.max(1,Math.min(50,Math.floor(Number(req.body?.count)||1)));
     const u=await regen(req.user);
-    if(u.energy<=0) return res.status(400).json({error:"Энергия закончилась. Подожди восстановления."});
-    const r=await q("UPDATE users SET energy=energy-1,balance=balance+click_power,total_clicks=total_clicks+1 WHERE telegram_id=$1 RETURNING *",[u.telegram_id]);
-    res.json({profile:await profile(r.rows[0])});
+    if(u.energy<count) return res.status(400).json({error:"Недостаточно энергии для этих кликов."});
+    const r=await q("UPDATE users SET energy=energy-$1,balance=balance+click_power*$1,total_clicks=total_clicks+$1 WHERE telegram_id=$2 AND energy >= $1 RETURNING *",[count,u.telegram_id]);
+    if(!r.rowCount)return res.status(400).json({error:"Энергия закончилась. Подожди восстановления."});
+    res.json({profile:await profile(r.rows[0]),accepted:count});
   }catch(e){console.error(e);res.status(500).json({error:"Не удалось начислить монеты."});}
 });
 app.post("/api/upgrade",auth,async(req,res)=>{
