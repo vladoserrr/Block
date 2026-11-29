@@ -21,7 +21,7 @@ const sha = value => crypto.createHash("sha256").update(value).digest("hex");
 const now = () => Date.now();
 const emptyStore = () => ({ version: 1, users: {}, promos: {}, bonusLinks: {}, apiKeys: {}, games: {}, merchantRequests: [], broadcasts: [], transfers: [], pendingPayments: {}, processedPayments: {} });
 const PACKAGES = { pack1:{title:"Пакет #1",description:"3000 E",coins:3000,stars:200,style:null}, pack2:{title:"Пакет #2",description:"7000 E и неоновый ник",coins:7000,stars:550,style:"neon"}, pack3:{title:"Пакет #3",description:"15000 E и золотой ник",coins:15000,stars:900,style:"gold"} };
-const PAYMENT_SECRET = process.env.PAYMENT_WEBHOOK_SECRET || "";
+const PAYMENT_SECRET = process.env.PAYMENT_WEBHOOK_SECRET || BOT_TOKEN;
 let store = emptyStore();
 let writeQueue = Promise.resolve();
 
