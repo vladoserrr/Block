@@ -93,7 +93,7 @@ async function auth(req,res,next) {
   } catch(e) { console.error(e); res.status(500).json({error:"Ошибка базы данных."}); }
 }
 const DISTRICTS = ["Центр","ВИЗ","Уралмаш","Эльмаш","Академический","ЖБИ","Сортировка","Пионерский","Уктус","Химмаш","Вторчермет","Компрессорный","Широкая Речка","Синие Камни","Юго-Западный"];
-const upgradeCost = level => Math.round(50*Math.pow(1.48,level)*100)/100;
+const upgradeCost = level => Math.round(0.5*Math.pow(1.55,level)*100)/100;
 function card(){const ranks=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];return ranks[Math.floor(Math.random()*ranks.length)];}
 function points(cards){let total=cards.reduce((sum,c)=>sum+(c==="A"?11:["J","Q","K"].includes(c)?10:Number(c)),0),aces=cards.filter(c=>c==="A").length;while(total>21&&aces>0){total-=10;aces--;}return total;}
 const isAdmin = (u) => (u?.username || "").toLowerCase() === ADMIN_USERNAME;
