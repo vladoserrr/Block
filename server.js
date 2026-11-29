@@ -19,7 +19,9 @@ const DISTRICTS = ["Центр","ВИЗ","Уралмаш","Эльмаш","Ака
 const upgradeCost = level => Math.round(0.5 * Math.pow(1.55, level) * 100) / 100;
 const sha = value => crypto.createHash("sha256").update(value).digest("hex");
 const now = () => Date.now();
-const emptyStore = () => ({ version: 1, users: {}, promos: {}, bonusLinks: {}, apiKeys: {}, games: {}, merchantRequests: [], broadcasts: [], transfers: [] });
+const emptyStore = () => ({ version: 1, users: {}, promos: {}, bonusLinks: {}, apiKeys: {}, games: {}, merchantRequests: [], broadcasts: [], transfers: [], pendingPayments: {}, processedPayments: {} });
+const PACKAGES = { pack1:{title:"Пакет #1",description:"3000 E",coins:3000,stars:200,style:null}, pack2:{title:"Пакет #2",description:"7000 E и неоновый ник",coins:7000,stars:550,style:"neon"}, pack3:{title:"Пакет #3",description:"15000 E и золотой ник",coins:15000,stars:900,style:"gold"} };
+const PAYMENT_SECRET = process.env.PAYMENT_WEBHOOK_SECRET || "";
 let store = emptyStore();
 let writeQueue = Promise.resolve();
 
@@ -43,6 +45,8 @@ async function loadStore() {
     store = { ...emptyStore(), ...parsed };
     for (const key of ["users","promos","bonusLinks","apiKeys","games"]) if (!store[key] || typeof store[key] !== "object") store[key] = {};
     for (const key of ["merchantRequests","broadcasts","transfers"]) if (!Array.isArray(store[key])) store[key] = [];
+    if (!store.pendingPayments || typeof store.pendingPayments !== "object") store.pendingPayments = {};
+    if (!store.processedPayments || typeof store.processedPayments !== "object") store.processedPayments = {};
     for (const game of Object.values(store.games)) if (game?.status === "playing" && !Number.isSafeInteger(game.stake)) game.status = "cancelled";
   } catch (error) {
     if (error.code !== "ENOENT") {
@@ -168,9 +172,34 @@ app.post("/api/upgrade",auth,async(req,res)=>{
   req.user.balance=Number((req.user.balance-cost).toFixed(2)); req.user.level++; req.user.clickPower=Number((req.user.clickPower+0.01).toFixed(2));
   await persist(); res.json({profile:profile(req.user),district});
 });
+
+app.post("/api/packs/invoice",auth,async(req,res)=>{
+ const packId=String(req.body?.packId||"");const pack=PACKAGES[packId];
+ if(!pack)return send(res,400,{error:"Неизвестный пакет."});
+ if(!BOT_TOKEN)return send(res,503,{error:"Оплата Telegram Stars не настроена: отсутствует BOT_TOKEN."});
+ const payload="ekbcoin:"+packId+":"+req.user.id+":"+crypto.randomBytes(18).toString("hex");
+ store.pendingPayments[payload]={userId:String(req.user.id),packId,createdAt:now(),status:"pending"};await persist();
+ try{const url=await telegram("createInvoiceLink",{title:pack.title,description:pack.description,payload,provider_token:"",currency:"XTR",prices:[{label:pack.title,amount:pack.stars}]});res.json({url,pack:{title:pack.title,coins:pack.coins,stars:pack.stars}});}
+ catch(error){delete store.pendingPayments[payload];await persist();console.error("Create Stars invoice failed:",error.message);send(res,502,{error:"Не удалось создать счёт Telegram Stars. Попробуй позже."});}
+});
+app.post("/api/internal/telegram-payment",async(req,res)=>{
+ if(!PAYMENT_SECRET||req.get("x-payment-secret")!==PAYMENT_SECRET)return send(res,403,{error:"Forbidden"});
+ const {payload,currency,total_amount,telegram_payment_charge_id,provider_payment_charge_id}=req.body||{};
+ if(currency!=="XTR"||!telegram_payment_charge_id)return send(res,400,{error:"Некорректные данные платежа."});
+ if(store.processedPayments[telegram_payment_charge_id])return res.json({ok:true,duplicate:true});
+ const pending=store.pendingPayments[String(payload||"")];if(!pending||pending.status!=="pending")return send(res,404,{error:"Счёт не найден или уже обработан."});
+ const pack=PACKAGES[pending.packId];if(!pack||Number(total_amount)!==pack.stars)return send(res,400,{error:"Сумма платежа не совпадает с пакетом."});
+ const user=store.users[String(pending.userId)];if(!user)return send(res,404,{error:"Пользователь не найден."});
+ user.balance=Number((Number(user.balance||0)+pack.coins).toFixed(2));
+ if(pack.style==="gold"||(!user.nicknameStyle&&pack.style==="neon"))user.nicknameStyle=pack.style;
+ pending.status="paid";pending.paidAt=now();pending.chargeId=telegram_payment_charge_id;
+ store.processedPayments[telegram_payment_charge_id]={userId:user.id,packId:pending.packId,coins:pack.coins,stars:pack.stars,providerChargeId:provider_payment_charge_id||null,createdAt:now()};
+ await persist();res.json({ok:true,userId:user.id,coins:pack.coins,style:user.nicknameStyle||null});
+});
+
 app.get("/api/top",auth,async(req,res)=>{
   const users=Object.values(store.users).filter(u=>!u.blocked).sort((a,b)=>b.balance-a.balance||a.createdAt-b.createdAt).slice(0,100);
-  res.json({users:users.map((u,i)=>({rank:i+1,id:u.id,username:u.username,name:u.firstName||u.username||"Игрок",photoUrl:u.photoUrl,balance:Number(u.balance),level:u.level}))});
+  res.json({users:users.map((u,i)=>({rank:i+1,id:u.id,username:u.username,name:u.firstName||u.username||"Игрок",photoUrl:u.photoUrl,balance:Number(u.balance),level:u.level,nicknameStyle:u.nicknameStyle||null}))});
 });
 app.get("/api/user/:id",auth,(req,res)=>{
   const user=store.users[String(req.params.id)];
