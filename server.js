@@ -10,6 +10,7 @@ app.use(express.json({ limit: "1mb" }));
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN || "";
 const CHANNEL_ID = process.env.CHANNEL_ID || "";
+const BOT_USERNAME = (process.env.BOT_USERNAME || "").replace(/^@/,"");
 const ADMIN_USERNAME = "vladubrat7";
 const pool = process.env.DATABASE_URL ? new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -219,7 +220,7 @@ app.post("/api/admin/bonus-link",auth,async(req,res)=>{
   if(!isAdmin(req.user))return res.status(403).json({error:"Доступ запрещён."});
   const code=("BONUS"+crypto.randomBytes(4).toString("hex")).toUpperCase(),reward=Math.max(1,Math.floor(Number(req.body.reward)||100)),uses=Math.max(1,Math.floor(Number(req.body.uses)||100));
   await q("INSERT INTO bonus_links(code,reward,uses_limit) VALUES($1,$2,$3)",[code,reward,uses]);
-  res.json({code,reward,uses});
+  res.json({code,reward,uses,url:BOT_USERNAME ? "https://t.me/" + BOT_USERNAME + "?startapp=" + code : null});
 });
 app.post("/api/admin/broadcast",auth,async(req,res)=>{
   if(!isAdmin(req.user))return res.status(403).json({error:"Доступ запрещён."});
