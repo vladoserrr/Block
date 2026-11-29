@@ -36,7 +36,7 @@ async function handleUpdate(update) {
  }
  if(!message?.text)return;
  if(/^\/start(?:@\w+)?(?:\s|$)/i.test(message.text)){
-  await telegram("sendMessage",{chat_id:message.chat.id,text:"Привет! Чтобы начать играть в ЕКБcoin, нажми на кнопку снизу:",reply_markup:{inline_keyboard:[[{text:"Открыть ЕКБcoin",web_app:{url:APP_URL}}]]}});
+  await telegram("sendMessage",{chat_id:message.chat.id,text:"Привет! 👋\nДобро пожаловать в ЕКБcoin!\n\nЧтобы открыть приложение и начать пользоваться им, нажми на кнопку ниже:",reply_markup:{inline_keyboard:[[{text:"🚀 Открыть приложение",web_app:{url:APP_URL}}]]}});
  }
 }
 
