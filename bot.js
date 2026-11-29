@@ -26,11 +26,11 @@ async function handleUpdate(update) {
   if (/^\/start(?:@\w+)?(?:\s|$)/i.test(message.text)) {
     await telegram("sendMessage", {
       chat_id: message.chat.id,
-      text: "Привет, что-бы начать пользоваться маркетом, нажми на кнопку снизу :",
+      text: "Привет! Чтобы начать играть в ЕКБcoin, нажми на кнопку снизу:",
       reply_markup: {
         inline_keyboard: [[
           {
-            text: "Открыть маркет",
+            text: "Открыть ЕКБcoin",
             web_app: { url: APP_URL },
           },
         ]],
