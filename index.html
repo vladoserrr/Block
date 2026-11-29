@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#090d18" />
   <meta name="description" content="ЕКБcoin — Telegram кликер монет E" />
   <link rel="stylesheet" href="/src/style.css" />
@@ -11,14 +11,14 @@
 </head>
 <body>
   <div id="app">
-    <div class="bg-glow glow-a"></div><div class="bg-glow glow-b"></div>
+    <div class="bg-glow glow-a"></div><div class="bg-glow glow-b"></div><div class="snow-layer" aria-hidden="true"></div>
     <header class="topbar"><div class="brand-icon">E</div><div><div class="brand-name">ЕКБcoin</div><div class="brand-sub">TAP • EARN • UPGRADE</div></div><div class="online">● ONLINE</div></header>
     <main>
       <section id="homeView" class="view active">
         <div class="welcome"><span class="eyebrow">ТВОЙ БАЛАНС</span><div class="balance-line"><strong id="balance">0</strong><span>E</span></div><div class="level-line">УРОВЕНЬ <b id="level">0</b> · <span id="power">+1 E</span> ЗА КЛИК</div></div>
         <div class="coin-stage"><div class="coin-halo"></div><button id="tapCoin" class="tap-coin" aria-label="Нажать и получить E"><span class="coin-rim"><span class="coin-face">E</span></span></button><div class="tap-hint">НАЖИМАЙ НА МОНЕТУ</div></div>
         <div class="energy-card"><div class="energy-head"><span>⚡ ЭНЕРГИЯ</span><b><span id="energy">100</span> / 100</b></div><div class="energy-track"><i id="energyFill"></i></div><div class="energy-foot">1 единица восстанавливается каждые 30 секунд</div></div>
-        <section class="upgrade-card"><div><span class="eyebrow">УЛУЧШЕНИЯ</span><h2 id="districtName">Центр</h2><p>Открывай районы Екатеринбурга и усиливай каждый клик.</p><div class="upgrade-power">Сейчас: <b id="upgradePower">+0,01 E</b> → <b id="nextPower">+0,02 E</b></div></div><button id="upgradeBtn" class="primary-btn"><span>Улучшить</span><small id="upgradeCost">100 E</small></button></section>
+        <section class="upgrade-card"><div><span class="eyebrow">УЛУЧШЕНИЯ</span><h2 id="districtName">Центр</h2><p>Открывай районы Екатеринбурга и усиливай каждый клик.</p><div class="upgrade-power">Сейчас: <b id="upgradePower">+0,01 E</b> → <b id="nextPower">+0,02 E</b></div></div><button id="upgradeBtn" class="primary-btn"><span>Улучшить</span><small id="upgradeCost">100 E</small></button></section><div class="upgrade-catalog"><div class="catalog-heading"><span class="eyebrow">ПУТЬ ПО ГОРОДУ</span><b>Все улучшения</b></div><div id="upgradeList" class="district-list"></div></div>
       </section>
       <section id="topView" class="view"><div class="page-heading"><span class="eyebrow">ЛИДЕРЫ ЕКБcoin</span><h1>Топ игроков</h1><p>Самые богатые пользователи по балансу E.</p></div><div id="topList" class="top-list"><div class="empty">Загружаем рейтинг…</div></div></section>
       <section id="friendsView" class="view"><div class="page-heading"><span class="eyebrow">ПРИГЛАШАЙ ДРУЗЕЙ</span><h1>Друзья</h1><p>Поделись персональным промокодом. За каждого нового друга, который активирует код, ты получишь 200 E.</p></div><div class="ref-card"><div class="ref-label">ТВОЙ ПЕРСОНАЛЬНЫЙ КОД</div><div class="ref-code" id="refCode">—</div><button id="copyRef" class="primary-btn wide">Скопировать код</button><div class="ref-stats"><div><b id="invited">0</b><span>друзей пригласил</span></div><div><b>200 E</b><span>за активацию</span></div></div></div><div class="info-note">Друг вводит твой код в разделе «Ещё → Промокод». Один аккаунт может активировать только один промокод.</div></section>
