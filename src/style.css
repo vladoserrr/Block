@@ -11,3 +11,5 @@
 .game-actions{flex-wrap:wrap}.game-actions button{flex:1;min-width:90px}.game-actions button:disabled{opacity:.35}.game-reward{text-align:center;line-height:1.5;margin:16px 0 0}
 .bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}.bottom-nav .nav-btn{font-size:10px;gap:3px}.bottom-nav .nav-btn span{font-size:17px}
 @media(max-width:370px){.bottom-nav .nav-btn{font-size:9px}.bottom-nav .nav-btn span{font-size:15px}}
+
+.nav-btn{width:20%;max-width:110px;flex:1;}
