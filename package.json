@@ -1,16 +1,9 @@
 {
-  "name": "block-telegram-mini-app",
-  "version": "1.0.0",
+  "name": "ekbcoin-telegram-clicker",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0",
-    "bot": "node bot.js"
-  },
-  "dependencies": {
-    "vite": "^6.0.0"
-  },
+  "scripts": { "dev": "vite --host 0.0.0.0", "build": "vite build", "preview": "vite preview --host 0.0.0.0", "start": "node server.js", "bot": "node bot.js" },
+  "dependencies": { "express": "^4.21.2", "pg": "^8.13.1", "vite": "^6.0.0" },
   "devDependencies": {}
 }
