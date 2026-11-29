@@ -1,92 +1,38 @@
 <!doctype html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#080d12" />
-    <meta name="description" content="ByteCoin — обмен ByteCoin" />
-    <link rel="stylesheet" href="/src/style.css" />
-    <title>ByteCoin — ByteCoin</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  </head>
-  <body>
-    <div id="app">
-      <div class="ambient ambient-one"></div>
-      <div class="ambient ambient-two"></div>
-      <div class="coin-layer" id="coinLayer" aria-hidden="true"></div>
-      <main class="shell">
-        <header class="topbar">
-          <div class="brand-mark">B<span>C</span></div>
-          <div class="brand-copy"><div class="brand-name">ByteCoin</div><div class="brand-caption">BYTECOIN EXCHANGE</div></div>
-          <div class="live-pill"><i></i> ONLINE</div>
-        </header>
-
-        <section class="hero">
-          <div class="eyebrow"><span></span> ОБМЕН BYTECOIN</div>
-          <h1>Покупай.<br><em>Продавай.</em></h1>
-          <p>Покупай и продавай BC по фиксированному курсу.</p>
-        </section>
-
-        <section class="trade-actions" aria-label="Операции">
-          <button class="trade-button buy-button" id="buyBtn" type="button">
-            <span class="button-icon">↗</span>
-            <span class="button-text"><b>Купить BC</b><small>Получить ByteCoin</small></span>
-            <span class="button-arrow">→</span>
-          </button>
-          <button class="trade-button sell-button" id="sellBtn" type="button">
-            <span class="button-icon">↙</span>
-            <span class="button-text"><b>Продать BC</b><small>Обменять на рубли</small></span>
-            <span class="button-arrow">→</span>
-          </button>
-        </section>
-
-        <section class="panel rates-panel">
-          <div class="section-heading"><span>КУРСЫ ОБМЕНА</span><span class="heading-line"></span><span class="muted">BC / RUB</span></div>
-          <div class="rate-row">
-            <div class="rate-symbol buy-symbol">↗</div>
-            <div class="rate-copy"><b>Курс продажи</b><small>Покупка BC пользователем</small></div>
-            <div class="rate-value"><strong>10 ₽</strong><small>/ 1 000 000 BC</small></div>
-          </div>
-          <div class="rate-divider"></div>
-          <div class="rate-row">
-            <div class="rate-symbol sell-symbol">↙</div>
-            <div class="rate-copy"><b>Курс скупки</b><small>Продажа BC пользователем</small></div>
-            <div class="rate-value"><strong>6 ₽</strong><small>/ 1 000 000 BC</small></div>
-          </div>
-        </section>
-
-        <section class="stats-grid">
-          <div class="panel stat-card"><div class="stat-label">КУПЛЕНО</div><div class="stat-value" id="boughtStat">0 <small>BC</small></div><div class="stat-foot"><span class="stat-dot green"></span> Всего приобретено</div></div>
-          <div class="panel stat-card"><div class="stat-label">ПРОДАНО</div><div class="stat-value" id="soldStat">0 <small>BC</small></div><div class="stat-foot"><span class="stat-dot red"></span> Всего продано</div></div>
-        </section>
-
-        <section class="panel reserve-panel">
-          <div class="section-heading"><span>РЕЗЕРВЫ ОБМЕННИКА</span><span class="heading-line"></span><span class="reserve-lock">● LIVE</span></div>
-          <div class="reserve-row"><span><i class="ruble-icon">₽</i> Резерв рублей</span><b id="rubReserve">0 ₽</b></div>
-          <div class="reserve-row"><span><i class="bc-icon">BC</i> Резерв ByteCoin</span><b id="bcReserve">0 BC</b></div>
-          <div class="reserve-note">Данные резервов обновляются оператором обменника</div>
-        </section>
-
-        <footer><span class="footer-mark">BLOCK / BC</span><span>BYTECOIN EXCHANGE</span></footer>
-      <div class="creator-signature">заказать приложение/бота : <a href="https://t.me/vladubrat4" target="_blank" rel="noopener">@vladubrat4</a> <span>(Паша, нравится???)</span></div>
-      </main>
-
-      <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
-        <section class="trade-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-          <button class="modal-close" id="closeModal" aria-label="Закрыть" type="button">×</button>
-          <div class="modal-kicker" id="modalKicker">ПОКУПКА BYTECOIN</div>
-          <h2 id="modalTitle">Купить BC</h2>
-          <p class="modal-description" id="modalDescription">Укажи сумму в рублях — рассчитаем количество BC.</p>
-          <label class="amount-label" id="amountLabel" for="amountInput">СУММА В РУБЛЯХ</label>
-          <div class="amount-field"><input id="amountInput" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" autocomplete="off" /><span id="amountUnit">₽</span></div>
-          <div class="estimate"><span>Предварительный расчёт</span><b id="estimateValue">0 BC</b></div>
-          <div class="modal-rate" id="modalRate">Курс: 10 ₽ за 1 000 000 BC</div>
-          <button class="confirm-button" id="confirmBtn" type="button">Продолжить <span>→</span></button>
-          <p class="demo-hint">Заявка пока не отправляется: подключение обработки обмена требует серверной части.</p>
-        </section>
-      </div>
-      <div class="toast" id="toast" role="status"></div>
-    </div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
-</html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d18" />
+  <meta name="description" content="ЕКБcoin — Telegram кликер монет E" />
+  <link rel="stylesheet" href="/src/style.css" />
+  <title>ЕКБcoin</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="bg-glow glow-a"></div><div class="bg-glow glow-b"></div>
+    <header class="topbar"><div class="brand-icon">E</div><div><div class="brand-name">ЕКБcoin</div><div class="brand-sub">TAP • EARN • UPGRADE</div></div><div class="online">● ONLINE</div></header>
+    <main>
+      <section id="homeView" class="view active">
+        <div class="welcome"><span class="eyebrow">ТВОЙ БАЛАНС</span><div class="balance-line"><strong id="balance">0</strong><span>E</span></div><div class="level-line">УРОВЕНЬ <b id="level">0</b> · <span id="power">+1 E</span> ЗА КЛИК</div></div>
+        <div class="coin-stage"><div class="coin-halo"></div><button id="tapCoin" class="tap-coin" aria-label="Нажать и получить E"><span class="coin-rim"><span class="coin-face">E</span></span></button><div class="tap-hint">НАЖИМАЙ НА МОНЕТУ</div></div>
+        <div class="energy-card"><div class="energy-head"><span>⚡ ЭНЕРГИЯ</span><b><span id="energy">100</span> / 100</b></div><div class="energy-track"><i id="energyFill"></i></div><div class="energy-foot">1 единица восстанавливается каждые 30 секунд</div></div>
+        <section class="upgrade-card"><div><span class="eyebrow">УЛУЧШЕНИЯ</span><h2>Сила клика</h2><p>Увеличь награду за каждое нажатие.</p><div class="upgrade-power">Сейчас: <b id="upgradePower">+1 E</b> → <b id="nextPower">+2 E</b></div></div><button id="upgradeBtn" class="primary-btn"><span>Улучшить</span><small id="upgradeCost">100 E</small></button></section>
+      </section>
+      <section id="topView" class="view"><div class="page-heading"><span class="eyebrow">ЛИДЕРЫ ЕКБcoin</span><h1>Топ игроков</h1><p>Самые богатые пользователи по балансу E.</p></div><div id="topList" class="top-list"><div class="empty">Загружаем рейтинг…</div></div></section>
+      <section id="friendsView" class="view"><div class="page-heading"><span class="eyebrow">ПРИГЛАШАЙ ДРУЗЕЙ</span><h1>Друзья</h1><p>Поделись персональным промокодом. За каждого нового друга, который активирует код, ты получишь 200 E.</p></div><div class="ref-card"><div class="ref-label">ТВОЙ ПЕРСОНАЛЬНЫЙ КОД</div><div class="ref-code" id="refCode">—</div><button id="copyRef" class="primary-btn wide">Скопировать код</button><div class="ref-stats"><div><b id="invited">0</b><span>друзей пригласил</span></div><div><b>200 E</b><span>за активацию</span></div></div></div><div class="info-note">Друг вводит твой код в разделе «Ещё → Промокод». Один аккаунт может активировать только один промокод.</div></section>
+      <section id="moreView" class="view"><div class="page-heading"><span class="eyebrow">ИНСТРУМЕНТЫ</span><h1>Ещё</h1><p>Промокоды, интеграции и настройки аккаунта.</p></div><div class="menu-list">
+        <button class="menu-item" data-open="promo"><span class="menu-icon">%</span><span><b>Промокод</b><small>Активировать бонусный или реферальный код</small></span><i>›</i></button>
+        <button class="menu-item" data-open="apikey"><span class="menu-icon">⌘</span><span><b>Получить API-ключ</b><small>Ключ для подключения интеграций</small></span><i>›</i></button>
+        <button class="menu-item" data-open="docs"><span class="menu-icon">▤</span><span><b>Документация и установка</b><small>Как подключить ЕКБcoin API</small></span><i>›</i></button>
+        <button class="menu-item" data-open="merchant"><span class="menu-icon">◇</span><span><b>Получить мерчант</b><small>Отправить заявку администратору</small></span><i>›</i></button>
+      </div><div id="adminEntry" class="admin-entry hidden"><button id="adminBtn" class="menu-item"><span class="menu-icon">⚙</span><span><b>Админка</b><small>Управление приложением</small></span><i>›</i></button></div><div class="profile-strip"><div class="avatar" id="myAvatar">E</div><div><b id="myName">Игрок</b><small id="myUsername">@telegram</small></div><span class="profile-balance"><b id="miniBalance">0 E</b><small>баланс</small></span></div></section>
+    </main>
+    <nav class="bottom-nav"><button class="nav-btn active" data-tab="home"><span>◉</span>Главная</button><button class="nav-btn" data-tab="top"><span>♛</span>Топ</button><button class="nav-btn" data-tab="friends"><span>♧</span>Друзья</button><button class="nav-btn" data-tab="more"><span>•••</span>Ещё</button></nav>
+    <div id="modal" class="modal hidden"><div class="modal-card"><button id="modalClose" class="modal-close">×</button><div id="modalContent"></div></div></div>
+    <div id="subscribeGate" class="gate"><div class="gate-card"><div class="gate-logo">E</div><span class="eyebrow">ЕКБcoin COMMUNITY</span><h2>Подпишись на канал</h2><p>Чтобы пользоваться приложением, подпишись на наш Telegram-канал.</p><a id="channelLink" class="primary-btn wide" href="https://t.me/+cB3iJtgVuoBjZjBi" target="_blank">Перейти в канал ↗</a><button id="subContinue" class="secondary-btn wide">Я подписался</button><small>Окно появляется при каждом открытии приложения.</small></div></div>
+    <div id="toast" class="toast"></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body></html>
