@@ -42,7 +42,7 @@ $("modalContent").addEventListener("click",async e=>{try{
   try{const invoice=await api("/packs/invoice",{method:"POST",body:JSON.stringify({packId:button.dataset.buyPack})});
    if(!tg?.openInvoice){button.disabled=false;button.textContent="Купить";throw new Error("Открой приложение внутри Telegram, чтобы оплатить пакет.");}
    tg.openInvoice(invoice.url,async status=>{
-    if(status==="paid"){toast("Оплата прошла! Начисляем пакет...");await new Promise(r=>setTimeout(r,900));await refresh().catch(()=>{});closeModal();}
+    if(status==="paid"){toast("Оплата прошла! Начисляем пакет...");const before=Number(profile?.balance||0);let credited=false;for(let i=0;i<10;i++){await new Promise(r=>setTimeout(r,1000));await refresh().catch(()=>{});if(Number(profile?.balance||0)>=before+Number(invoice.pack?.coins||0)){credited=true;break;}}closeModal();toast(credited?"Пакет успешно начислен: +"+invoice.pack.coins+" E!":"Платёж принят Telegram. Начисление скоро появится на балансе.");}
     else if(status==="failed"){button.disabled=false;button.textContent="Повторить оплату";toast("Не удалось завершить оплату.");}
     else{button.disabled=false;button.textContent="Оплатить ещё раз";}
    });
