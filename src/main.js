@@ -11,7 +11,7 @@ async function refresh(){const d=await api("/bootstrap");profile=d.profile;rende
 function showTab(tab){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$(tab+"View").classList.add("active");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="top")loadTop();if(tab==="games")loadCurrentGame();}
 function scheduleClickFlush(){if(clickFlushTimer)clearTimeout(clickFlushTimer);clickFlushTimer=setTimeout(flushClicks,110);}
 async function flushClicks(){if(clickInFlight||!pendingClicks||!profile)return;clickInFlight=true;try{while(pendingClicks>0){const count=Math.min(50,pendingClicks,profile.energy);if(count<=0){pendingClicks=0;toast("Энергия закончилась — дождись восстановления.");break;}pendingClicks-=count;const fastCount=Math.min(count,pendingFastTaps);pendingFastTaps-=fastCount;try{const d=await api("/click",{method:"POST",body:JSON.stringify({count,fastCount})});profile=d.profile;render();if(d.energyBonus>0)toast("Бонус за быстрые клики: +"+d.energyBonus+" энергии!");}catch(e){pendingClicks=0;toast(e.message);await refresh().catch(()=>{});break;}}}finally{clickInFlight=false;render();if(pendingClicks>0)scheduleClickFlush();}}
-function clickCoin(){if(!profile||profile.energy-pendingClicks<=0){toast("Энергия закончилась — дождись восстановления.");return;}const now=performance.now(),gap=now-lastTapAt;lastTapAt=now;if(gap>0&&gap<=170){fastTapStreak++;pendingFastTaps++;$("tapCoin").classList.add("fast-glow");}else{fastTapStreak=1;pendingFastTaps=1;$("tapCoin").classList.remove("fast-glow");}if(fastTapStreak>=30){fastTapStreak=0;}pendingClicks++;render();scheduleClickFlush();}
+function clickCoin(){if(!profile||profile.energy-pendingClicks<=0){toast("Энергия закончилась — дождись восстановления.");return;}const now=performance.now(),gap=now-lastTapAt;lastTapAt=now;if(gap>0&&gap<=170){fastTapStreak++;pendingFastTaps++;}else{fastTapStreak=1;pendingFastTaps=1;}if(fastTapStreak>=30){fastTapStreak=0;}pendingClicks++;render();scheduleClickFlush();}
 $("tapCoin").addEventListener("click",()=>{const el=document.createElement("span");el.className="float-reward";el.textContent="+"+fmt(profile?.clickPower||0.01)+" E";$("tapCoin").append(el);setTimeout(()=>el.remove(),850);clickCoin();});
 $("upgradeBtn").addEventListener("click",async()=>{try{const d=await api("/upgrade",{method:"POST",body:"{}"});profile=d.profile;render();toast("Район улучшен: "+d.district+"!");}catch(e){toast(e.message);}});
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
@@ -26,6 +26,9 @@ function closeModal(){$("modal").classList.add("hidden");}
 $("modalClose").addEventListener("click",closeModal);$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal();});
 document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openTool(b.dataset.open)));
 function openTool(kind){
+
+ if(kind==="packs")openModal('<span class="eyebrow">МАГАЗИН ЕКБcoin</span><h2>Пакеты</h2><p>Оплата проходит через Telegram Stars. E и оформление ника начисляются после подтверждения платежа.</p><div class="pack-list"><article class="pack-card"><div><span class="pack-label">ПАКЕТ #1</span><h3>3 000 E</h3><p>Базовый пакет монет</p></div><div class="pack-price">200 ⭐</div><button class="primary-btn wide" data-buy-pack="pack1">Купить за 200 ⭐</button></article><article class="pack-card pack-neon"><div><span class="pack-label">ПАКЕТ #2</span><h3>7 000 E</h3><p>Неоновый цвет ника в топе</p></div><div class="pack-price">550 ⭐</div><button class="primary-btn wide" data-buy-pack="pack2">Купить за 550 ⭐</button></article><article class="pack-card pack-gold"><div><span class="pack-label">ПАКЕТ #3</span><h3>15 000 E</h3><p>Золотой цвет ника в топе</p></div><div class="pack-price">900 ⭐</div><button class="primary-btn wide" data-buy-pack="pack3">Купить за 900 ⭐</button></article></div>');
+
  if(kind==="transfer")openModal('<span class="eyebrow">ПЕРЕВОД МОНЕТ</span><h2>Перевод другу</h2><p>Перевод доступен только по Telegram username.</p><input id="transferUser" class="field" placeholder="@username"><input id="transferAmount" class="field" type="number" min="0.01" step="0.01" placeholder="Сумма E"><button id="transferSend" class="primary-btn wide">Перевести</button>');
  if(kind==="promo")openModal('<span class="eyebrow">АКТИВАЦИЯ</span><h2>Промокод</h2><p>Введи бонусный или реферальный код друга.</p><input id="promoInput" class="field" placeholder="Например, EKB12345" maxlength="32"><button id="promoSubmit" class="primary-btn wide">Активировать</button><small>Один аккаунт может активировать только один промокод.</small>');
  if(kind==="apikey")openModal('<span class="eyebrow">ИНТЕГРАЦИИ</span><h2>API-ключ</h2><p>Создай персональный ключ доступа. Он показывается только один раз.</p><button id="keyCreate" class="primary-btn wide">Создать API-ключ</button><div id="keyResult"></div><small>Не отправляй ключ другим людям.</small>');
@@ -34,6 +37,18 @@ function openTool(kind){
 }
 $("copyRef").addEventListener("click",()=>{navigator.clipboard?.writeText(profile?.referralCode||"");toast("Промокод скопирован");});
 $("modalContent").addEventListener("click",async e=>{try{
+ if(e.target.dataset.buyPack){
+  const button=e.target;button.disabled=true;button.textContent="Создаём счёт...";
+  try{const invoice=await api("/packs/invoice",{method:"POST",body:JSON.stringify({packId:button.dataset.buyPack})});
+   if(!tg?.openInvoice){button.disabled=false;button.textContent="Купить";throw new Error("Открой приложение внутри Telegram, чтобы оплатить пакет.");}
+   tg.openInvoice(invoice.url,async status=>{
+    if(status==="paid"){toast("Оплата прошла! Начисляем пакет...");await new Promise(r=>setTimeout(r,900));await refresh().catch(()=>{});closeModal();}
+    else if(status==="failed"){button.disabled=false;button.textContent="Повторить оплату";toast("Не удалось завершить оплату.");}
+    else{button.disabled=false;button.textContent="Оплатить ещё раз";}
+   });
+  }catch(error){button.disabled=false;button.textContent="Повторить";throw error;}
+ }
+
  if(e.target.id==="transferSend"){const d=await api("/transfer",{method:"POST",body:JSON.stringify({username:$("transferUser").value,amount:$("transferAmount").value})});await refresh();closeModal();toast(d.message);}
  if(e.target.id==="promoSubmit"){const d=await api("/promo/activate",{method:"POST",body:JSON.stringify({code:$("promoInput").value.trim()})});await refresh();closeModal();toast(d.message);}
  if(e.target.id==="keyCreate"){const d=await api("/api-key",{method:"POST",body:"{}"});$("keyResult").innerHTML='<div class="key-result">'+esc(d.key)+'</div><button id="keyCopy" class="secondary-btn wide">Скопировать ключ</button><small>'+esc(d.warning)+'</small>';e.target.disabled=true;e.target.textContent="Ключ создан";}
