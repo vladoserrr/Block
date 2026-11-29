@@ -315,4 +315,5 @@ const __dirname=path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(path.join(__dirname,"dist")));
 app.get("*",(req,res)=>res.sendFile(path.join(__dirname,"dist","index.html")));
 if(!pool)console.warn("DATABASE_URL is missing: API is disabled until PostgreSQL is configured.");
-initDb().then(()=>app.listen(PORT,()=>console.log("EKБcoin server listening on "+PORT))).catch(e=>{console.error("Database initialization failed",e);process.exit(1);});
+app.listen(PORT,()=>console.log("ЕКБcoin server listening on "+PORT));
+initDb().then(()=>console.log("Database initialized")).catch(e=>{console.error("Database initialization failed; web interface remains available:",e?.message||e);});
