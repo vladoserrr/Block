@@ -1,97 +1,36 @@
-const tg = window.Telegram?.WebApp;
-tg?.ready();
-tg?.expand();
-
-const $ = (id) => document.getElementById(id);
-const state = { mode: "buy" };
-
-const format = (value, maximumFractionDigits = 2) =>
-  new Intl.NumberFormat("ru-RU", { maximumFractionDigits }).format(value);
-
-function createCoins() {
-  const layer = $("coinLayer");
-  for (let i = 0; i < 17; i += 1) {
-    const coin = document.createElement("span");
-    coin.className = "floating-coin";
-    coin.textContent = "BC";
-    coin.style.left = `${(i * 37 + 8) % 100}%`;
-    coin.style.animationDuration = `${18 + (i % 7) * 4}s`;
-    coin.style.animationDelay = `-${(i * 3) % 23}s`;
-    coin.style.setProperty("--drift", `${(i % 2 ? 1 : -1) * (12 + (i % 5) * 8)}px`);
-    coin.style.setProperty("--coin-opacity", String(0.08 + (i % 4) * 0.025));
-    layer.appendChild(coin);
-  }
+const tg=window.Telegram?.WebApp;
+tg?.ready();tg?.expand();tg?.setHeaderColor?.("#090d18");tg?.setBackgroundColor?.("#090d18");
+const $=id=>document.getElementById(id);
+const initData=tg?.initData||"";
+let profile=null,clickCost=100,clickQueue=Promise.resolve(),modalAction=null;
+const headers={"content-type":"application/json","x-telegram-init-data":initData};
+async function api(path,options={}){const r=await fetch("/api"+path,{...options,headers:{...headers,...options.headers}});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||"Ошибка сервера");return data;}
+function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.remove("show"),3200);}
+function num(v){return new Intl.NumberFormat("ru-RU").format(v||0);}
+function render(){if(!profile)return;$("balance").textContent=num(profile.balance);$("miniBalance").textContent=num(profile.balance)+" E";$("level").textContent=profile.level;$("power").textContent="+"+num(profile.clickPower)+" E";$("upgradePower").textContent="+"+num(profile.clickPower)+" E";$("nextPower").textContent="+"+num(profile.clickPower+1)+" E";$("upgradeCost").textContent=num(clickCost*Math.pow(2,profile.level))+" E";$("energy").textContent=profile.energy;$("energyFill").style.width=profile.energy+"%";$("refCode").textContent=profile.referralCode||"—";$("invited").textContent=profile.invited||0;$("myName").textContent=profile.firstName||"Игрок";$("myUsername").textContent=profile.username?"@"+profile.username:"Telegram пользователь";$("myAvatar").textContent=(profile.firstName||"E").slice(0,1).toUpperCase();if(profile.photoUrl)$("myAvatar").style.backgroundImage="url('"+profile.photoUrl+"')";$("adminEntry").classList.toggle("hidden",!profile.isAdmin);}
+function showTab(tab){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$(""+tab+"View").classList.add("active");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="top")loadTop();if(tab==="more")render();}
+async function refresh(){const d=await api("/bootstrap");profile=d.profile;clickCost=d.clickCost||100;render();}
+async function click(){if(!profile||profile.energy<=0){toast("Энергия закончилась — дождись восстановления.");return;}profile.energy--;profile.balance+=profile.clickPower;render();clickQueue=clickQueue.then(async()=>{try{const d=await api("/click",{method:"POST",body:"{}"});profile=d.profile;render();}catch(e){toast(e.message);await refresh().catch(()=>{});}});}
+$("tapCoin").addEventListener("click",()=>{const el=document.createElement("span");el.className="float-reward";el.textContent="+"+(profile?.clickPower||1)+" E";$("tapCoin").append(el);setTimeout(()=>el.remove(),850);click();});
+$("upgradeBtn").addEventListener("click",async()=>{try{const d=await api("/upgrade",{method:"POST",body:"{}"});profile=d.profile;render();toast("Улучшение куплено!");}catch(e){toast(e.message);}});
+document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+async function loadTop(){try{const d=await api("/top");$("topList").innerHTML=d.users.length?d.users.map(u=>'<div class="top-row '+(u.rank<=3?"podium p"+u.rank:"")+'"><div class="rank">'+(u.rank<=3?["","🥇","🥈","🥉"][u.rank]:u.rank)+'</div><div class="top-avatar">'+(u.photoUrl?'<img src="'+escapeAttr(u.photoUrl)+'">':escapeHtml((u.name||"E").slice(0,1).toUpperCase()))+'</div><div class="top-user"><b>'+escapeHtml(u.name)+'</b><small>'+ (u.username?"@"+escapeHtml(u.username):"Уровень "+u.level)+'</small></div><strong>'+num(u.balance)+' <i>E</i></strong></div>').join(""):'<div class="empty">Пока нет игроков в рейтинге.</div>';}catch(e){$("topList").innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';}}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function escapeAttr(s){return escapeHtml(s);}
+function openModal(html,action=null){modalAction=action;$("modalContent").innerHTML=html;$("modal").classList.remove("hidden");}
+function closeModal(){$("modal").classList.add("hidden");modalAction=null;}
+$("modalClose").addEventListener("click",closeModal);$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal();});
+document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openTool(b.dataset.open)));
+function openTool(kind){
+ if(kind==="promo")openModal('<span class="eyebrow">АКТИВАЦИЯ</span><h2>Промокод</h2><p>Введи бонусный или персональный код друга.</p><input id="promoInput" class="field" placeholder="Например, EKB12345" maxlength="32"><button id="promoSubmit" class="primary-btn wide">Активировать</button><small>Один аккаунт может активировать только один промокод.</small>',async()=>{const code=$("promoInput").value.trim();const d=await api("/promo/activate",{method:"POST",body:JSON.stringify({code})});await refresh();closeModal();toast(d.message);});
+ if(kind==="apikey")openModal('<span class="eyebrow">ИНТЕГРАЦИИ</span><h2>API-ключ</h2><p>Создай персональный ключ доступа. Он показывается только один раз.</p><button id="keyCreate" class="primary-btn wide">Создать API-ключ</button><div id="keyResult"></div><small>Не отправляй ключ другим людям и не размещай его в открытом коде.</small>',async()=>{const d=await api("/api-key",{method:"POST",body:"{}"});$("keyResult").innerHTML='<div class="key-result">'+escapeHtml(d.key)+'</div><button id="keyCopy" class="secondary-btn wide">Скопировать ключ</button><small>'+escapeHtml(d.warning)+'</small>';$("keyCopy").onclick=()=>{navigator.clipboard?.writeText(d.key);toast("Ключ скопирован");};$("keyCreate").disabled=true;$("keyCreate").textContent="Ключ создан";});
+ if(kind==="docs")api("/docs").then(d=>openModal('<span class="eyebrow">ДОКУМЕНТАЦИЯ</span><h2>'+escapeHtml(d.title)+'</h2><p>Базовый адрес: <code>'+escapeHtml(d.baseUrl)+'</code></p><p><b>Авторизация</b><br><code>'+escapeHtml(d.authentication)+'</code></p><div class="doc-list">'+d.endpoints.map(e=>'<p><b>'+escapeHtml(e.method)+' '+escapeHtml(e.path)+'</b><br>'+escapeHtml(e.description)+'</p>').join("")+'</div><p>'+escapeHtml(d.install)+'</p>')).catch(e=>toast(e.message));
+ if(kind==="merchant")openModal('<span class="eyebrow">ПАРТНЁРСТВО</span><h2>Получить мерчант</h2><p>Отправь заявку. Администратор рассмотрит её и свяжется с тобой в Telegram.</p><button id="merchantSend" class="primary-btn wide">Отправить заявку</button>',async()=>{const d=await api("/merchant",{method:"POST",body:"{}"});closeModal();toast(d.message);});
 }
-createCoins();
-
-function openModal(mode) {
-  state.mode = mode;
-  const buy = mode === "buy";
-  $("modalKicker").textContent = buy ? "ПОКУПКА BYTECOIN" : "ПРОДАЖА BYTECOIN";
-  $("modalTitle").textContent = buy ? "Купить BC" : "Продать BC";
-  $("modalDescription").textContent = buy
-    ? "Укажи сумму в рублях — рассчитаем количество BC."
-    : "Укажи количество BC — рассчитаем сумму в рублях.";
-  $("amountLabel").textContent = buy ? "СУММА В РУБЛЯХ" : "КОЛИЧЕСТВО BYTECOIN";
-  $("amountUnit").textContent = buy ? "₽" : "BC";
-  $("amountInput").placeholder = buy ? "0.00" : "0";
-  $("amountInput").value = "";
-  $("estimateValue").textContent = buy ? "0 BC" : "0 ₽";
-  $("modalRate").textContent = buy
-    ? "Курс: 10 ₽ за 1 000 000 BC"
-    : "Курс: 6 ₽ за 1 000 000 BC";
-  $("confirmBtn").className = `confirm-button ${buy ? "confirm-buy" : "confirm-sell"}`;
-  $("modalBackdrop").classList.add("visible");
-  $("modalBackdrop").setAttribute("aria-hidden", "false");
-  document.body.classList.add("modal-open");
-  setTimeout(() => $("amountInput").focus(), 120);
-}
-
-function closeModal() {
-  $("modalBackdrop").classList.remove("visible");
-  $("modalBackdrop").setAttribute("aria-hidden", "true");
-  document.body.classList.remove("modal-open");
-}
-
-function updateEstimate() {
-  const amount = Number($("amountInput").value);
-  if (!Number.isFinite(amount) || amount <= 0) {
-    $("estimateValue").textContent = state.mode === "buy" ? "0 BC" : "0 ₽";
-    return;
-  }
-  const estimate = state.mode === "buy" ? amount * 100000 : amount / 1000000 * 6;
-  $("estimateValue").textContent = state.mode === "buy"
-    ? `${format(estimate, 0)} BC`
-    : `${format(estimate, 2)} ₽`;
-}
-
-$("buyBtn").addEventListener("click", () => openModal("buy"));
-$("sellBtn").addEventListener("click", () => openModal("sell"));
-$("closeModal").addEventListener("click", closeModal);
-$("modalBackdrop").addEventListener("click", (event) => {
-  if (event.target === $("modalBackdrop")) closeModal();
-});
-$("amountInput").addEventListener("input", updateEstimate);
-$("confirmBtn").addEventListener("click", () => {
-  const amount = Number($("amountInput").value);
-  if (!Number.isFinite(amount) || amount <= 0) {
-    $("amountInput").focus();
-    $("amountInput").classList.add("invalid");
-    setTimeout(() => $("amountInput").classList.remove("invalid"), 500);
-    return;
-  }
-  closeModal();
-  showToast("Интерфейс готов. Для реального обмена нужно подключить сервер заявок и учёт резервов.");
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeModal();
-});
-
-let toastTimer;
-function showToast(message) {
-  const toast = $("toast");
-  toast.textContent = message;
-  toast.classList.add("visible");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("visible"), 4200);
-}
+$("modalContent").addEventListener("click",async e=>{if(e.target.id==="promoSubmit"||e.target.id==="keyCreate"||e.target.id==="merchantSend"){const id=e.target.id;try{if(id==="promoSubmit"){const code=$("promoInput").value.trim();const d=await api("/promo/activate",{method:"POST",body:JSON.stringify({code})});await refresh();closeModal();toast(d.message);}if(id==="keyCreate"){const d=await api("/api-key",{method:"POST",body:"{}"});$("keyResult").innerHTML='<div class="key-result">'+escapeHtml(d.key)+'</div><button id="keyCopy" class="secondary-btn wide">Скопировать ключ</button><small>'+escapeHtml(d.warning)+'</small>';$("keyCopy").onclick=()=>{navigator.clipboard?.writeText(d.key);toast("Ключ скопирован");};e.target.disabled=true;e.target.textContent="Ключ создан";}if(id==="merchantSend"){const d=await api("/merchant",{method:"POST",body:"{}"});closeModal();toast(d.message);}}catch(err){toast(err.message);}});
+$("copyRef").addEventListener("click",()=>{navigator.clipboard?.writeText(profile?.referralCode||"");toast("Промокод скопирован");});
+$("adminBtn").addEventListener("click",async()=>{try{const d=await api("/admin");openModal('<span class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</span><h2>Админка</h2><div class="admin-stat">Пользователей: <b>'+d.users+'</b></div><h3>Создать промокод</h3><input id="adminCode" class="field" placeholder="Код (необязательно)"><input id="adminReward" class="field" type="number" placeholder="Награда E"><input id="adminUses" class="field" type="number" placeholder="Лимит активаций"><button id="createPromo" class="primary-btn wide">Создать промокод</button><h3>Создать бонусную ссылку</h3><input id="bonusReward" class="field" type="number" placeholder="Награда E"><input id="bonusUses" class="field" type="number" placeholder="Лимит активаций"><button id="createBonus" class="secondary-btn wide">Создать бонусную ссылку</button><h3>Рассылка</h3><textarea id="broadcastText" class="field" placeholder="Текст сообщения"></textarea><button id="sendBroadcast" class="primary-btn wide">Отправить всем</button><h3>Пользователь</h3><input id="targetId" class="field" placeholder="Telegram ID"><input id="targetAmount" class="field" type="number" placeholder="Количество E"><div class="admin-actions"><button data-useraction="add">Начислить E</button><button data-useraction="take">Снять E</button><button data-useraction="block">Заблокировать</button><button data-useraction="unblock">Разблокировать</button></div><h3>Последние промокоды</h3><div>'+d.promos.map(p=>'<p class="promo-line"><b>'+escapeHtml(p.code)+'</b> · '+p.uses_count+'/'+p.uses_limit+'</p>').join("")+'</div>');}catch(e){toast(e.message);}});
+$("modalContent").addEventListener("click",async e=>{try{if(e.target.id==="createPromo"){const d=await api("/admin/promo",{method:"POST",body:JSON.stringify({code:$("adminCode").value,reward:$("adminReward").value,uses:$("adminUses").value})});toast("Создан промокод "+d.code);}if(e.target.id==="createBonus"){const d=await api("/admin/bonus-link",{method:"POST",body:JSON.stringify({reward:$("bonusReward").value,uses:$("bonusUses").value})});toast("Бонусная ссылка: "+location.origin+"/?startapp="+d.code);}if(e.target.id==="sendBroadcast"){const d=await api("/admin/broadcast",{method:"POST",body:JSON.stringify({message:$("broadcastText").value})});toast("Отправлено: "+d.sent+" из "+d.total);}if(e.target.dataset.useraction){await api("/admin/user",{method:"POST",body:JSON.stringify({id:$("targetId").value,amount:$("targetAmount").value,action:e.target.dataset.useraction})});toast("Готово");}}catch(err){toast(err.message);}});
+$("subContinue").addEventListener("click",()=>{$("subscribeGate").classList.add("gate-hidden");});
+async function start(){if(!initData){document.body.innerHTML='<div class="no-telegram"><h2>Открой ЕКБcoin через Telegram</h2><p>Для безопасного входа нужен запуск из кнопки Telegram-бота.</p></div>';return;}try{await refresh();$("subscribeGate").classList.remove("gate-hidden");}catch(e){document.body.innerHTML='<div class="no-telegram"><h2>Не удалось подключиться</h2><p>'+escapeHtml(e.message)+'</p><p>Проверь настройки DATABASE_URL и BOT_TOKEN в Railway.</p></div>';}}
+start();
