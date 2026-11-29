@@ -248,6 +248,11 @@ app.post("/api/transfer",auth,async(req,res)=>{
   store.transfers.push({from:req.user.id,to:target.id,amount,createdAt:now()});
   await persist(); res.json({ok:true,message:"Переведено "+amount.toFixed(2)+" E пользователю @"+username});
 });
+app.get("/api/game/21/current",auth,(req,res)=>{
+  const game=store.games[req.user.id];
+  if(!game||game.status!=="playing"||!Number.isSafeInteger(game.stake)) return res.json({active:false});
+  res.json({active:true,player:game.player,dealer:[game.dealer[0],"?"] ,points:points(game.player),stake:game.stake,status:game.status});
+});
 app.post("/api/game/21/start",auth,async(req,res)=>{
   const stake = Math.floor(Number(req.body?.stake));
   if (!Number.isSafeInteger(stake) || stake < 1) return send(res,400,{error:"Минимальная ставка — 1 монета."});
