@@ -24,11 +24,14 @@ let store = emptyStore();
 let writeQueue = Promise.resolve();
 
 async function persist() {
-  const snapshot = JSON.stringify(store, null, 2);
-  writeQueue = writeQueue.then(async () => {
+  // Serialize snapshots inside the queue to prevent stale writes overwriting newer data.
+  writeQueue = writeQueue.catch(() => {}).then(async () => {
     await fs.mkdir(DATA_DIR, { recursive: true });
+    const snapshot = JSON.stringify(store, null, 2);
     const temp = DATA_FILE + ".tmp";
-    await fs.writeFile(temp, snapshot, "utf8");
+    const handle = await fs.open(temp, "w");
+    try { await handle.writeFile(snapshot, "utf8"); await handle.sync(); }
+    finally { await handle.close(); }
     await fs.rename(temp, DATA_FILE);
   });
   return writeQueue;
@@ -40,6 +43,7 @@ async function loadStore() {
     store = { ...emptyStore(), ...parsed };
     for (const key of ["users","promos","bonusLinks","apiKeys","games"]) if (!store[key] || typeof store[key] !== "object") store[key] = {};
     for (const key of ["merchantRequests","broadcasts","transfers"]) if (!Array.isArray(store[key])) store[key] = [];
+    for (const game of Object.values(store.games)) if (game?.status === "playing" && !Number.isSafeInteger(game.stake)) game.status = "cancelled";
   } catch (error) {
     if (error.code !== "ENOENT") {
       const backup = DATA_FILE + ".corrupt-" + Date.now();
@@ -88,10 +92,10 @@ function normalizeUser(user) {
 }
 function regen(user) {
   const elapsed = Math.max(0, now() - Number(user.energyAt || now()));
-  const add = Math.floor(elapsed / 30000);
+  const add = Math.floor(elapsed / 3000);
   if (add > 0) {
     user.energy = Math.min(100, Number(user.energy) + add);
-    user.energyAt = user.energy === 100 ? now() : Number(user.energyAt) + add * 30000;
+    user.energyAt = user.energy === 100 ? now() : Number(user.energyAt) + add * 3000;
   }
   return user;
 }
@@ -128,7 +132,7 @@ function points(cards) {
 }
 function findByUsername(username) {
   const name=String(username||"").trim().replace(/^@/,"").toLowerCase();
-  return Object.values(store.users).find(u=>(u.username||"").toLowerCase()===name);
+  return store.users[name] || Object.values(store.users).find(u=>(u.username||"").toLowerCase()===name);
 }
 async function telegram(method,payload) {
   if (!BOT_TOKEN) throw new Error("BOT_TOKEN не настроен.");
@@ -245,27 +249,36 @@ app.post("/api/transfer",auth,async(req,res)=>{
   await persist(); res.json({ok:true,message:"Переведено "+amount.toFixed(2)+" E пользователю @"+username});
 });
 app.post("/api/game/21/start",auth,async(req,res)=>{
+  const stake = Math.floor(Number(req.body?.stake));
+  if (!Number.isSafeInteger(stake) || stake < 1) return send(res,400,{error:"Минимальная ставка — 1 монета."});
+  if (req.user.balance < stake) return send(res,400,{error:"Недостаточно монет для этой ставки."});
+  const previous = store.games[req.user.id];
+  if (previous?.status === "playing") return send(res,409,{error:"Сначала закончи текущую партию."});
+  req.user.balance = Number((req.user.balance - stake).toFixed(2));
   const player=[card(),card()],dealer=[card(),card()];
-  store.games[req.user.id]={player,dealer,status:"playing",createdAt:now()};
-  await persist(); res.json({player,dealer:[dealer[0],"?"],points:points(player),status:"playing"});
+  store.games[req.user.id]={player,dealer,stake,status:"playing",createdAt:now()};
+  await persist();
+  res.json({player,dealer:[dealer[0],"?"] ,points:points(player),stake,status:"playing",profile:profile(req.user)});
 });
 app.post("/api/game/21/hit",auth,async(req,res)=>{
   const game=store.games[req.user.id];
-  if(!game||game.status!=="playing") return send(res,400,{error:"Сначала начни новую игру."});
+  if(!game||game.status!=="playing"||!Number.isSafeInteger(game.stake)) return send(res,400,{error:"Сначала начни новую игру со ставкой."});
   game.player.push(card()); const score=points(game.player);
   if(score>21) game.status="lose";
   await persist();
-  res.json({player:game.player,dealer:game.status==="lose"?game.dealer:[game.dealer[0],"?"],points:score,status:game.status,message:game.status==="lose"?"Перебор! Попробуй ещё раз.":undefined});
+  res.json({player:game.player,dealer:game.status==="lose"?game.dealer:[game.dealer[0],"?"] ,points:score,status:game.status,stake:game.stake,message:game.status==="lose"?"Перебор! Ставка проиграна.":undefined,profile:profile(req.user)});
 });
 app.post("/api/game/21/stand",auth,async(req,res)=>{
   const game=store.games[req.user.id];
-  if(!game||game.status!=="playing") return send(res,400,{error:"Сначала начни новую игру."});
+  if(!game||game.status!=="playing"||!Number.isSafeInteger(game.stake)) return send(res,400,{error:"Сначала начни новую игру со ставкой."});
   while(points(game.dealer)<17) game.dealer.push(card());
-  const ps=points(game.player),ds=points(game.dealer),status=ps>21?"lose":ds>21||ps>ds?"win":ps===ds?"draw":"lose";
-  const reward=status==="win"?0.10:status==="draw"?0.02:0;
-  req.user.balance=Number((req.user.balance+reward).toFixed(2)); game.status=status;
+  const ps=points(game.player),ds=points(game.dealer);
+  const status=ps>21?"lose":ds>21||ps>ds?"win":ps===ds?"draw":"lose";
+  const payout=status==="win"?game.stake*2:status==="draw"?game.stake:0;
+  req.user.balance=Number((req.user.balance+payout).toFixed(2));
+  game.status=status; game.payout=payout; game.finishedAt=now();
   await persist();
-  res.json({player:game.player,dealer:game.dealer,points:ps,dealerPoints:ds,status,reward,profile:profile(req.user)});
+  res.json({player:game.player,dealer:game.dealer,points:ps,dealerPoints:ds,status,stake:game.stake,payout,net:status==="win"?game.stake:status==="lose"?-game.stake:0,profile:profile(req.user)});
 });
 app.post("/api/merchant",auth,async(req,res)=>{
   const old=store.merchantRequests.find(r=>r.userId===req.user.id&&r.status==="pending");
