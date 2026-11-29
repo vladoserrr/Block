@@ -1,6 +1,6 @@
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const APP_URL = "https://block-production-056a278e.up.railway.app";
-const PAYMENT_SECRET = process.env.PAYMENT_WEBHOOK_SECRET || "";
+const PAYMENT_SECRET = process.env.PAYMENT_WEBHOOK_SECRET || BOT_TOKEN;
 
 if (!BOT_TOKEN) {
   console.error("BOT_TOKEN is required. Add it as a Railway environment variable.");
@@ -32,7 +32,7 @@ async function handleUpdate(update) {
   const payment=message.successful_payment;if(!PAYMENT_SECRET){console.error("PAYMENT_WEBHOOK_SECRET is missing; cannot credit Telegram Stars payment.");return;}
   const response=await fetch(APP_URL+"/api/internal/telegram-payment",{method:"POST",headers:{"content-type":"application/json","x-payment-secret":PAYMENT_SECRET},body:JSON.stringify({payload:payment.invoice_payload,currency:payment.currency,total_amount:payment.total_amount,telegram_payment_charge_id:payment.telegram_payment_charge_id,provider_payment_charge_id:payment.provider_payment_charge_id})});
   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Payment credit failed");
-  await telegram("sendMessage",{chat_id:message.chat.id,text:"Оплата прошла успешно! Начислено "+data.coins+" E. Спасибо за покупку! ✨"});return;
+  await telegram("sendMessage",{chat_id:message.chat.id,text:data.duplicate?"Этот платёж уже был обработан.":"Оплата прошла успешно! Начислено "+data.coins+" E. Спасибо за покупку! ✨"});return;
  }
  if(!message?.text)return;
  if(/^\/start(?:@\w+)?(?:\s|$)/i.test(message.text)){
